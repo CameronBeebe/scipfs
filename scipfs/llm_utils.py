@@ -49,7 +49,7 @@ class LLMClient:
         """Initialize the LLM client.
 
         Args:
-            provider_name: Specific provider to use (e.g., 'openai', 'anthropic'). 
+            provider_name: Specific provider to use (e.g., 'openai', 'groq'). 
                            If None, uses default from llm_config.
             model_name: Specific model to use. If None, uses default for the provider.
         """
@@ -110,27 +110,6 @@ class LLMClient:
                 except OpenAIAPIError as e:
                     logger.error(f"OpenAI API error during client initialization: {e}")
                     raise LLMAPIError(f"OpenAI API error: {e}") from e
-
-            elif provider_name == "anthropic":
-                try:
-                    from anthropic import Anthropic, APIConnectionError as AnthropicAPIConnectionError, RateLimitError as AnthropicRateLimitError, AuthenticationError as AnthropicAuthenticationError, APIError as AnthropicAPIError # type: ignore[import-not-found]
-                    self.client_instance = Anthropic(api_key=api_key)
-                    logger.info(f"Anthropic client initialized successfully for model {self.model_name}.")
-                except ImportError:
-                    logger.error("Anthropic SDK not found. Please install it: pip install anthropic")
-                    raise LLMClientInitializationError("Anthropic SDK not installed.")
-                except AnthropicAuthenticationError as e:
-                    logger.error(f"Anthropic authentication failed: {e}")
-                    raise LLMAuthenticationError(f"Anthropic authentication failed: {e}") from e
-                except AnthropicRateLimitError as e:
-                    logger.error(f"Anthropic rate limit exceeded during client initialization: {e}")
-                    raise LLMRateLimitError(f"Anthropic rate limit hit: {e}") from e
-                except AnthropicAPIConnectionError as e:
-                    logger.error(f"Anthropic API connection error: {e}")
-                    raise LLMAPIError(f"Anthropic API connection error: {e}") from e
-                except AnthropicAPIError as e:
-                    logger.error(f"Anthropic API error during client initialization: {e}")
-                    raise LLMAPIError(f"Anthropic API error: {e}") from e
             elif provider_name == "groq":
                 try:
                     from groq import Groq, APIConnectionError as GroqAPIConnectionError, RateLimitError as GroqRateLimitError, AuthenticationError as GroqAuthenticationError, APIError as GroqAPIError # type: ignore[import-not-found]
@@ -215,38 +194,6 @@ class LLMClient:
             except Exception as e: # Catch any other unexpected errors from this provider's block
                 logger.error(f"Unexpected error during OpenAI summarization: {e}", exc_info=True)
                 raise LLMAPIError(f"Unexpected error with OpenAI summarization: {e}") from e
-        
-        elif provider_name == "anthropic":
-            try:
-                from anthropic import Anthropic, RateLimitError as AnthropicRateLimitError, APIConnectionError as AnthropicAPIConnectionError, AuthenticationError as AnthropicAuthenticationError, APIError as AnthropicAPIError # type: ignore[import-not-found]
-                response = self.client_instance.messages.create(
-                    model=self.model_name,
-                    max_tokens=effective_max_tokens,
-                    temperature=effective_temperature,
-                    system="You are a helpful assistant designed to summarize texts accurately and concisely.",
-                    messages=[{"role": "user", "content": prompt}]
-                )
-                raw_summary = response.content[0].text if response.content and response.content[0].text else None
-                if raw_summary:
-                    summary = raw_summary.strip()
-                    logger.info(f"Anthropic summary generated successfully. Length: {len(summary) if summary else 0}")
-                else:
-                    logger.warning("Anthropic summarization returned empty content.")
-            except AnthropicAuthenticationError as e:
-                logger.error(f"Anthropic authentication error during summarization: {e}")
-                raise LLMAuthenticationError(f"Authentication failed with Anthropic: {e}") from e
-            except AnthropicRateLimitError as e:
-                logger.error(f"Anthropic rate limit exceeded during summarization: {e}")
-                raise LLMRateLimitError(f"Rate limit exceeded with Anthropic: {e}") from e
-            except AnthropicAPIConnectionError as e:
-                logger.error(f"Anthropic API connection error during summarization: {e}")
-                raise LLMAPIError(f"API connection error with Anthropic: {e}") from e
-            except AnthropicAPIError as e:
-                logger.error(f"Anthropic API error during summarization: {e}")
-                raise LLMAPIError(f"API error with Anthropic: {e}") from e
-            except Exception as e:
-                logger.error(f"Unexpected error during Anthropic summarization: {e}", exc_info=True)
-                raise LLMAPIError(f"Unexpected error with Anthropic summarization: {e}") from e
 
         elif provider_name == "groq":
             try:
@@ -354,35 +301,6 @@ class LLMClient:
             except Exception as e:
                 logger.error(f"Unexpected error during OpenAI tag generation: {e}", exc_info=True)
                 raise LLMAPIError(f"Unexpected error with OpenAI tag generation: {e}") from e
-
-        elif provider_name == "anthropic":
-            try:
-                from anthropic import Anthropic, RateLimitError as AnthropicRateLimitError, APIConnectionError as AnthropicAPIConnectionError, AuthenticationError as AnthropicAuthenticationError, APIError as AnthropicAPIError # type: ignore[import-not-found]
-                # Anthropic doesn't have a direct JSON mode like OpenAI's `response_format`.
-                # Relies more heavily on the prompt for JSON structure.
-                response = self.client_instance.messages.create(
-                    model=self.model_name,
-                    max_tokens=effective_max_tokens,
-                    temperature=effective_temperature,
-                    system="You are an expert at extracting keywords and tags. You always output a valid JSON list of strings, and nothing else. Your entire response should be ONLY the JSON list.",
-                    messages=[{"role": "user", "content": prompt}]
-                )
-                raw_content = response.content[0].text if response.content and response.content[0].text else None
-            except AnthropicAuthenticationError as e:
-                logger.error(f"Anthropic authentication error during tag generation: {e}")
-                raise LLMAuthenticationError(f"Authentication failed with Anthropic: {e}") from e
-            except AnthropicRateLimitError as e:
-                logger.error(f"Anthropic rate limit exceeded during tag generation: {e}")
-                raise LLMRateLimitError(f"Rate limit exceeded with Anthropic: {e}") from e
-            except AnthropicAPIConnectionError as e:
-                logger.error(f"Anthropic API connection error during tag generation: {e}")
-                raise LLMAPIError(f"API connection error with Anthropic: {e}") from e
-            except AnthropicAPIError as e:
-                logger.error(f"Anthropic API error during tag generation: {e}")
-                raise LLMAPIError(f"API error with Anthropic: {e}") from e
-            except Exception as e:
-                logger.error(f"Unexpected error during Anthropic tag generation: {e}", exc_info=True)
-                raise LLMAPIError(f"Unexpected error with Anthropic tag generation: {e}") from e
 
         elif provider_name == "groq":
             try:
