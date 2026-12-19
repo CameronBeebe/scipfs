@@ -92,12 +92,12 @@ Transform scipfs from a basic file-sharing tool into an intelligent library mana
 - `SciPFSConfig` class in `config.py`:
   - Methods to set/get user's preferred LLM provider and model (e.g., `set_user_default_llm_provider`, `get_user_default_llm_model`). These preferences are stored in `~/.scipfs/config.json`.
 - `GlobalLLMConfig` class in `llm_config.py` (new):
-  - Manages a list of known LLM providers (e.g., OpenAI, Anthropic).
+  - Manages a list of known LLM providers (e.g., OpenAI, Groq).
   - For each provider, defines how to get the API key (e.g., from `SCIPFS_OPENAI_API_KEY`).
   - Stores default models for each provider, and global defaults for LLM call parameters (max_tokens, temperature).
   - Provides methods like `get_api_key(provider_name)`, `get_model_for_task(provider_name, task_type)`.
 - New CLI commands in `cli.py` using `click`:
-  - `scipfs config set default_llm_provider <openai|anthropic|custom_url>`
+  - `scipfs config set default_llm_provider <openai|groq|custom_url>`
   - `scipfs config set default_llm_model <model_name_or_identifier>` (perhaps per provider)
   - `scipfs config get default_llm_provider`
   - `scipfs config get default_llm_model`
@@ -215,7 +215,7 @@ def extract_text(file_path: Path, extraction_settings: Optional[Dict[str, Any]] 
 
 ```python
 # scipfs/llm_utils.py (pseudocode)
-# import openai, anthropic
+# import openai, groq
 # from .config import SciPFSConfig
 from typing import Optional
 
@@ -249,7 +249,7 @@ class LLMClient:
 
 **Data:** Store summary in manifest: `file_entry["summary"] = "..."`
 
-**LLM Integration:** Direct API calls. Use cost-effective models (e.g., `gpt-4o-mini`, `claude-3-haiku`). Truncate long texts before sending to LLM to manage token limits/costs if full text CID isn't used.
+**LLM Integration:** Direct API calls. Use cost-effective models (e.g., `gpt-4o-mini`, `mixtral-8x7b-32768`). Truncate long texts before sending to LLM to manage token limits/costs if full text CID isn't used.
 
 #### Acceptance Criteria
 
@@ -416,7 +416,7 @@ class LLMClient:
 
 - User can execute `scipfs search <library> "query"` and receive a ranked list of relevant files from that library.
 - Search utilizes `extracted_text_cid` from the manifest.
-- Works with configured LLM providers (OpenAI, Anthropic, Groq, XAI - assuming XAI SDK is usable).
+- Works with configured LLM providers (OpenAI, Groq, XAI - assuming XAI SDK is usable).
 - CLI output clearly presents search results.
 
 **Feasibility:** Medium - LLM calls for each file can be slow/costly for large libraries. This is acceptable for an MVP but highlights the need for Phase 3.1 (Vector Embeddings). Robust error handling for IPFS and LLM calls is critical.
@@ -708,7 +708,7 @@ def filter_files(files_metadata_list: list[dict], tags: list[str] = None, added_
 
 ### Text Processing & LLM Integration
 - **Text Extraction:** `PyPDF2`, `python-docx`, `openpyxl`. (Consider `tika-python` for broader/more robust support later if needed)
-- **LLM Clients:** `openai`, `anthropic` Python libraries
+- **LLM Clients:** `openai`, `groq` Python libraries
 - **BibTeX:** Potentially `bibtexparser` for parsing if consuming BibTeX, `requests` for DOI lookups
 
 ### Future/Advanced Features

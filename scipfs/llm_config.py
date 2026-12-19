@@ -3,7 +3,7 @@ from typing import Optional, Dict, Any
 import logging
 
 # Environment variable names for API keys
-# Example: SCIPFS_OPENAI_API_KEY, SCIPFS_ANTHROPIC_API_KEY
+# Example: SCIPFS_OPENAI_API_KEY, SCIPFS_GROQ_API_KEY
 ENV_VAR_PREFIX = "SCIPFS_"
 ENV_VAR_SUFFIX = "_API_KEY"
 
@@ -44,7 +44,6 @@ class GlobalLLMConfig:
         """Initialize known LLM providers. This can be expanded or loaded from a config file."""
         # Example:
         self.add_provider("openai", default_model="gpt-4o-mini")
-        self.add_provider("anthropic", default_model="claude-3-haiku-20240307")
         self.add_provider("groq", default_model="mixtral-8x7b-32768", api_key_env_var="SCIPFS_GROQ_API_KEY")
         # A 'custom_url' provider might need different handling for API key/URL
 
@@ -88,7 +87,6 @@ if __name__ == '__main__':
     # Example usage:
     logging.basicConfig(level=logging.INFO)
     print(f"OpenAI API Key configured: {'Yes' if llm_config.get_api_key('openai') else 'No'}")
-    print(f"Anthropic API Key configured: {'Yes' if llm_config.get_api_key('anthropic') else 'No'}")
     print(f"Groq API Key configured: {'Yes' if llm_config.get_api_key('groq') else 'No'}")
     
     llm_config.set_default_provider('openai')
